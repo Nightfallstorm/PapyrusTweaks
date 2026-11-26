@@ -1,27 +1,11 @@
 cmake_minimum_required(VERSION 3.22)
 
-if (EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/local-env.cmake)
-	include(${CMAKE_CURRENT_SOURCE_DIR}/local-env.cmake)
-else ()
-	message(
-			FATAL_ERROR
-			"local-env.cmake not found. This is required for proper linux cross-compiling. See `local-env-TEMPLATE.cmake` for details"
-	)
-endif ()
-
-
 # -------------- Project Setup -----------------------
 
 set(NAME "PapyrusTweaks")
 set(AUTHOR "nightfallstorm")
 set(VERSION 4.2.1)
 
-
-# For Clang-CL only, ensures IDEs like CLION properly see CLIB-NG headers
-add_compile_options(
-		/clang:-isystem/${CLIB_PATH}/include # Custom include to ensure automatic CLIB inclusion
-		/clang:-isystem/${CLIB_PATH}/extern/openvr/headers # Custom include to ensure automatic CLIB inclusion
-)
 
 project(
 	${NAME}
@@ -56,16 +40,30 @@ add_compile_definitions(
 
 # ---- Dependencies ----
 
+# Skyrim 1.7.x uses Address Library format 5. Build against the current
+# CommonLibSSE-NG release directly so the DLL does not inherit an older
+# vcpkg overlay parser that fails to open the address library file on
+# runtime 1.7.x.
+include(FetchContent)
+
 set(CommonLibName "CommonLibSSE")
 
-if (DEFINED CLIB_PATH AND NOT ${CLIB_PATH} STREQUAL "" AND IS_DIRECTORY ${CLIB_PATH})
-	add_subdirectory(${CLIB_PATH} ${CommonLibName} EXCLUDE_FROM_ALL)
-else ()
-	message(
-			FATAL_ERROR
-			"Variable CLIB_PATH is not found. Value is ${CLIB_PATH}"
-	)
-endif()
+set(ENABLE_SKYRIM_SE OFF CACHE BOOL "" FORCE)
+set(ENABLE_SKYRIM_AE ON CACHE BOOL "" FORCE)
+set(ENABLE_SKYRIM_VR OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(SKSE_SUPPORT_XBYAK ON CACHE BOOL "" FORCE)
+set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+	CommonLibSSE_NG
+	GIT_REPOSITORY https://github.com/alandtse/CommonLibSSE-NG.git
+	GIT_TAG v7.4.0
+	GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(CommonLibSSE_NG)
+
+find_path(SIMPLEINI_INCLUDE_DIRS "ConvertUTF.c")
 
 # ---- Add source files ----
 

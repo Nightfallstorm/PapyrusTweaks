@@ -8,7 +8,7 @@ namespace hooks::fix::delayedscript
 	{
 		static bool thunk(RE::BSScript::LinkerProcessor* self, RE::BSFixedString* a_name, RE::BSScript::TypeInfo& a_typeOut);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
@@ -37,7 +37,7 @@ namespace hooks::fix::delayedscript
 
 		static inline std::uint32_t idx = 1;
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

@@ -7,7 +7,7 @@ namespace Papyrus
 {
 	inline std::vector<std::int32_t> GetPapyrusTweaksVersion(RE::StaticFunctionTag*)
 	{
-		return { Project::Version::MAJOR, Project::Version::MINOR, Project::Version::PATCH };
+		return { Version::MAJOR, Version::MINOR, Version::PATCH };
 	}
 
 	bool IsNativeCallSpeedUpActive(VM*, StackID, RE::StaticFunctionTag*)

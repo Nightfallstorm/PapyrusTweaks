@@ -16,21 +16,33 @@ namespace hooks::tweak::debugmode
 			[[maybe_unused]] bool a_loadDocStrings
 		);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
+		static std::uintptr_t GetLoaderConstructorCallAddress()
+		{
+			REL::Relocation<std::uintptr_t> target{ RELOCATION_ID(53108, 53919) };
+
+			// 1.7.99 introduced additional initialization instructions before this
+			// call.  The former AE offset (0x664) lands inside an instruction on
+			// 1.7.99+, corrupting its RIP-relative displacement when patched.
+			if (REL::Module::IsAE() &&
+				REL::Module::get().version().compare(SKSE::RUNTIME_SSE_1_7_99) != std::strong_ordering::less) {
+				return target.address() + 0x672;
+			}
+
+			return target.address() + (REL::Module::IsAE() ? 0x664 : 0x604);
+		}
+
+		// Hook the SkyrimVM's constructor that constructs CompiledScriptLoader, to enable doc string loading
+		// This plays well with the load debug information hook
 		static void Install()
 		{
 			if (!Settings::GetSingleton()->VMtweaks.enableDocStrings) {
 				return;
 			}
-			if (REL::Module::IsAtLeast({1,7,104,0})) {
-				logger::info("Disabling EnableLoadDocStrings hook for AE 1.7");
-				return;
-			}
-			const REL::Relocation target{ RELOCATION_ID(53108, 53919), REL::VariantOffset(0x604, 0x664, 0x604) };
-			stl::write_thunk_call<EnableLoadDocStrings>(target.address());
-			logger::info("EnableLoadDocStrings hooked at address {:x}", target.address());
-			logger::info("EnableLoadDocStrings hooked at offset {:x}", target.offset());
+			const auto target = GetLoaderConstructorCallAddress();
+			stl::write_thunk_call<EnableLoadDocStrings>(target);
+			logger::info("EnableLoadDocStrings hooked at address {:x}", target);
 		}
 
 		REGISTER_HOOK(EnableLoadDocStrings)
@@ -46,21 +58,18 @@ namespace hooks::tweak::debugmode
 			bool a_loadDocStrings
 		);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
+		// Hook the SkyrimVM's constructor that constructs CompiledScriptLoader, to enable debug information loading
+		// This thunk hook plays well with the doc string hook
 		static void Install()
 		{
 			if (!Settings::GetSingleton()->VMtweaks.enableDebugInfo) {
 				return;
 			}
-			if (REL::Module::IsAtLeast({1,7,104,0})) {
-				logger::info("Disabling EnableLoadDebugInformation hook for AE 1.7");
-				return;
-			}
-			const REL::Relocation target{ RELOCATION_ID(53108, 53919), REL::VariantOffset(0x604, 0x664, 0x604) };
-			stl::write_thunk_call<EnableLoadDebugInformation>(target.address());
-			logger::info("EnableLoadDebugInformation hooked at address {:x}", target.address());
-			logger::info("EnableLoadDebugInformation hooked at offset {:x}", target.offset());
+			const auto target = EnableLoadDocStrings::GetLoaderConstructorCallAddress();
+			stl::write_thunk_call<EnableLoadDebugInformation>(target);
+			logger::info("EnableLoadDebugInformation hooked at address {:x}", target);
 		}
 
 		REGISTER_HOOK(EnableLoadDebugInformation)

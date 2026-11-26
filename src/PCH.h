@@ -4,14 +4,19 @@
 #define NOMINMAX
 #define NOMMNOSOUND
 
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+
 #include "RE/Skyrim.h"
 #include "SKSE/SKSE.h"
 
 #include <SimpleIni.h>
 #include <spdlog/sinks/basic_file_sink.h>
+#include <unordered_map>
 #include <xbyak/xbyak.h>
 #include "Util.h"
-
 namespace logger = SKSE::log;
 namespace string = Util::stl::string;
 
@@ -33,6 +38,8 @@ namespace stl
 	void write_thunk_call(std::uintptr_t a_src)
 	{
 		auto& trampoline = SKSE::GetTrampoline();
+		SKSE::AllocTrampoline(14);
+
 		T::func = trampoline.write_call<5>(a_src, T::thunk);
 	}
 
@@ -56,3 +63,5 @@ namespace stl
 }
 
 #define DLLEXPORT __declspec(dllexport)
+
+#include "Version.h"

@@ -57,7 +57,9 @@ namespace hooks::performance::maxops
 			const int fillRange = REL::Module::IsAE() ? 0xD : 0x13;
 			REL::safe_fill(target.address(), REL::NOP, fillRange);
 			auto& trampoline = SKSE::GetTrampoline();
+			SKSE::AllocTrampoline(newCompareCheck.getSize());
 			auto result = trampoline.allocate(newCompareCheck);
+			SKSE::AllocTrampoline(14);
 			auto& trampoline2 = SKSE::GetTrampoline();
 			trampoline2.write_branch<5>(target.address(), (std::uintptr_t)result);
 

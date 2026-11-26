@@ -12,7 +12,7 @@ namespace hooks::fix::ishostiletoactor
 		// Easiest hook here is to replace the original IsHostileToActor callback with our own
 		static std::uint64_t thunk(std::uint64_t unk, char* functionName, char* className, std::uintptr_t callback, VM** a_vm);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

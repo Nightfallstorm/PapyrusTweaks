@@ -62,7 +62,9 @@ namespace hooks::performance::nativespeedup
 			auto stackCheckCode = SwapCallableFromTaskletCheck(shouldCallImmediately.address(), shouldSuspend.address(), reinterpret_cast<uintptr_t>(callableFromTaskletCheckIntercept));
 			REL::safe_fill(target.address(), REL::NOP, 0xD);
 			auto& trampoline = SKSE::GetTrampoline();
+			SKSE::AllocTrampoline(stackCheckCode.getSize());
 			auto result = trampoline.allocate(stackCheckCode);
+			SKSE::AllocTrampoline(14);
 			trampoline.write_branch<5>(target.address(), (std::uintptr_t)result);
 
 			logger::info("CallableFromTaskletInterceptHook hooked at address {:x}", target.address());
@@ -80,7 +82,7 @@ namespace hooks::performance::nativespeedup
 		// but it is one of the simplest approaches and shouldn't cause any measurable script performance loss outside of specific synthetic tests
 		static std::uint64_t thunk(VM* a_vm, RE::BSScript::Stack* a_stack, RE::BSTSmartPointer<RE::BSScript::Internal::CodeTasklet>* a_tasklet, bool a_callingFromTasklets);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
