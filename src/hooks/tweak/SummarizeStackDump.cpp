@@ -59,30 +59,17 @@ namespace hooks::tweak::summarizeStackDump
 		{
 			auto VM = VM::GetSingleton();
 			VM->errorLogger->PostErrorImpl("###############Stack Dump Summary Start################", RE::BSScript::ErrorLogger::Severity::kInfo);
-			for (auto currentFuncMsg = VM->funcMsgQueue.head; currentFuncMsg; currentFuncMsg = currentFuncMsg->next) {
-				auto message = reinterpret_cast<RE::BSScript::Internal::FunctionMessage*>(&(currentFuncMsg->elem));
-				parseStack(message->stack, message->funcQuery);
+			for (auto& message : VM->funcMsgQueue.Locked()) {
+				parseStack(message.stack, message.funcQuery);
 			}
 			for (const auto& currentFuncMsg : VM->overflowFuncMsgs) {
 				parseStack(currentFuncMsg.stack, currentFuncMsg.funcQuery);
 			}
-			auto currentStackQueue = VM->stacksToResume;
-			auto currentEntryIndex = VM->stacksToResume->numEntries;
-			for (auto index = currentStackQueue->popIdx; currentEntryIndex; index = (index + 1) & 0x7F) {
-				--currentEntryIndex;
-				auto suspendedStacks = reinterpret_cast<RE::BSScript::Internal::SuspendedStack*>(&(currentStackQueue->queueBuffer));
-				auto stack = suspendedStacks[index].stack;
-				auto funcCallQuery = suspendedStacks[index].funcCallQuery;
-				parseStack(stack, funcCallQuery);
+			for (auto& suspendedStack : VM->stacksToResume->Locked()) {
+				parseStack(suspendedStack.stack, suspendedStack.funcCallQuery);
 			}
-			currentStackQueue = VM->stacksToSuspend;
-			currentEntryIndex = VM->stacksToSuspend->numEntries;
-			for (auto index = currentStackQueue->popIdx; currentEntryIndex; index = (index + 1) & 0x7F) {
-				--currentEntryIndex;
-				auto suspendedStacks = reinterpret_cast<RE::BSScript::Internal::SuspendedStack*>(&(currentStackQueue->queueBuffer));
-				auto stack = suspendedStacks[index].stack;
-				auto funcCallQuery = suspendedStacks[index].funcCallQuery;
-				parseStack(stack, funcCallQuery);
+			for (auto& suspendedStack : VM->stacksToSuspend->Locked()) {
+				parseStack(suspendedStack.stack, suspendedStack.funcCallQuery);
 			}
 
 			for (const auto& suspendedStack : *(VM->stacksToResumeOverflow)) {

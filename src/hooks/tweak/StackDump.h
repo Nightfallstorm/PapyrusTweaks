@@ -2,6 +2,7 @@
 #include "configuration/Settings.h"
 #include "hooks/Hooks.h"
 
+#include <algorithm>
 #include <xbyak/xbyak.h>
 
 namespace hooks::tweak::stackdump
