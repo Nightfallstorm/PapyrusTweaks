@@ -48,6 +48,11 @@ include(FetchContent)
 
 set(CommonLibName "CommonLibSSE")
 
+# Static linking: use static CRT and static vcpkg dependencies so no separate
+# fmt.dll / spdlog.dll etc. need to be shipped alongside PapyrusTweaks.dll
+set(VCPKG_TARGET_TRIPLET "x64-windows-static" CACHE STRING "" FORCE)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "" FORCE)
+
 set(ENABLE_SKYRIM_SE OFF CACHE BOOL "" FORCE)
 set(ENABLE_SKYRIM_AE ON CACHE BOOL "" FORCE)
 set(ENABLE_SKYRIM_VR OFF CACHE BOOL "" FORCE)
