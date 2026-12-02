@@ -38,7 +38,10 @@ namespace stl
 	void write_thunk_call(std::uintptr_t a_src)
 	{
 		auto& trampoline = SKSE::GetTrampoline();
-		SKSE::AllocTrampoline(14);
+		if (trampoline.empty()) {
+			logger::critical("trampoline was not allocated before installing hook at 0x{:X}", a_src);
+			return;
+		}
 
 		T::func = trampoline.write_call<5>(a_src, T::thunk);
 	}
@@ -61,7 +64,5 @@ namespace stl
 		return { a_view.data(), a_view.size() };
 	}
 }
-
-#define DLLEXPORT __declspec(dllexport)
 
 #include "Version.h"

@@ -62,9 +62,7 @@ namespace hooks::performance::nativespeedup
 			auto stackCheckCode = SwapCallableFromTaskletCheck(shouldCallImmediately.address(), shouldSuspend.address(), reinterpret_cast<uintptr_t>(callableFromTaskletCheckIntercept));
 			REL::safe_fill(target.address(), REL::NOP, 0xD);
 			auto& trampoline = SKSE::GetTrampoline();
-			SKSE::AllocTrampoline(stackCheckCode.getSize());
 			auto result = trampoline.allocate(stackCheckCode);
-			SKSE::AllocTrampoline(14);
 			trampoline.write_branch<5>(target.address(), (std::uintptr_t)result);
 
 			logger::info("CallableFromTaskletInterceptHook hooked at address {:x}", target.address());

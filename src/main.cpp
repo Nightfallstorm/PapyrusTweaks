@@ -1,3 +1,6 @@
+#include "PCH.h"
+#include <algorithm>
+
 #include "Version.h"
 #include "api/Papyrus.h"
 #include "configuration/Settings.h"
@@ -14,39 +17,6 @@ void MessageHandler(SKSE::MessagingInterface::Message* a_message)
 	default:
 		break;
 	}
-}
-
-extern "C" DLLEXPORT constinit auto SKSEPlugin_Version = []() {
-	SKSE::PluginVersionData v;
-	v.PluginVersion({ Version::MAJOR, Version::MINOR, Version::PATCH });
-	v.PluginName(Version::PROJECT);
-	v.AuthorName("Nightfallstorm");
-	v.UsesAddressLibrary();
-	v.UsesNoStructs();
-	v.CompatibleVersions({
-		SKSE::RUNTIME_SSE_1_6_1170,
-		SKSE::RUNTIME_SSE_1_7_99,
-		REL::Version{ 1, 7, 104, 0 },
-		REL::Version{ 1, 7, 704, 0 }
-	});
-
-	return v;
-}();
-
-extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Query(const SKSE::QueryInterface* a_skse, SKSE::PluginInfo* a_info)
-{
-	a_info->infoVersion = SKSE::PluginInfo::kVersion;
-	a_info->name = Version::PROJECT.data();
-	a_info->version = Version::MAJOR;
-
-	if (a_skse->IsEditor()) {
-		logger::critical("Loaded in editor, marking as incompatible"sv);
-		return false;
-	}
-
-	const auto ver = a_skse->RuntimeVersion();
-
-	return true;
 }
 
 void InitializeLog()
@@ -71,12 +41,29 @@ void InitializeLog()
 	logger::info("{} v{}", Version::PROJECT, Version::NAME);
 }
 
-extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_skse)
+using PD = SKSE::PluginDeclaration;
+
+SKSEPluginInfo(
+	.Version = PD::VersionNumber{ Version::MAJOR, Version::MINOR, Version::PATCH },
+	.Name = PD::String<256>{ Version::PROJECT },
+	.Author = PD::String<256>{ "Nightfallstorm" },
+	.SupportEmail = PD::String<252>{ "" },
+	.StructCompatibility = SKSE::StructCompatibility::Independent,
+	.RuntimeCompatibility = SKSE::VersionIndependence::AddressLibrary,
+	.MinimumSKSEVersion = PD::VersionNumber{ 0 }
+);
+
+SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 {
 	InitializeLog();
 	logger::info("loaded plugin");
 
-	SKSE::Init(a_skse, false);
+	SKSE::Init(a_skse, { .log = false });
+
+	const auto requestedTrampolineSize = hooks::getHookTrampolineSize();
+	const auto trampolineSize = (std::max)(static_cast<std::uint32_t>(requestedTrampolineSize + 0x200), static_cast<std::uint32_t>(0x800));
+	SKSE::AllocTrampoline(trampolineSize);
+	logger::info("Allocated {} byte trampoline ({} bytes requested by registered hooks)", trampolineSize, requestedTrampolineSize);
 
 	auto messaging = SKSE::GetMessagingInterface();
 	messaging->RegisterListener(MessageHandler);
@@ -89,6 +76,7 @@ extern "C" DLLEXPORT bool SKSEAPI SKSEPlugin_Load(const SKSE::LoadInterface* a_s
 
 	hooks::InstallHooks();
 
+	logger::info("Trampoline usage: {}/{} bytes", SKSE::GetTrampoline().allocated_size(), SKSE::GetTrampoline().capacity());
 	logger::info("Hooks installed");
 
 	auto papyrus = SKSE::GetPapyrusInterface();
