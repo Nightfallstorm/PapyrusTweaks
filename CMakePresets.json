@@ -2,7 +2,7 @@
   "version": 3,
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 21,
+    "minor": 22,
     "patch": 0
   },
   "configurePresets": [
@@ -149,6 +149,20 @@
       }
     },
     {
+      "name": "win-ae-static-release",
+      "displayName": "Windows AE static (Release)",
+      "generator": "Visual Studio 17 2022",
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "ENABLE_SKYRIM_AE": "ON",
+        "ENABLE_SKYRIM_SE": "OFF",
+        "ENABLE_SKYRIM_VR": "OFF",
+        "BUILD_TESTS": "OFF",
+        "SKSE_SUPPORT_XBYAK": "ON"
+      }
+    },
+    {
       "name": "build-relwithdebinfo-linux",
       "inherits": [
         "buildtype-relwithdebinfo",
@@ -168,6 +182,12 @@
       "name": "relwithdebinfo-linux",
       "displayName": "Release (Linux)",
       "configurePreset": "build-relwithdebinfo-linux"
+    },
+    {
+      "name": "win-ae-static-release",
+      "displayName": "Windows AE static (Release)",
+      "configurePreset": "win-ae-static-release",
+      "configuration": "Release"
     }
   ]
 }

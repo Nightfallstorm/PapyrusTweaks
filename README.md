@@ -51,21 +51,17 @@ make help       # Show help
 
 ### Manual CMake
 
-If you prefer to configure manually:
+Prerequisites:
+
+* **CommonLibSSE-NG** at `../CommonLibSSE-NG`, configured AE-only with static CRT and installed into `../CommonLibSSE-NG/install` (contains `lib/cmake/CommonLibSSE/CommonLibSSEConfig.cmake`)
+* vcpkg static ports: `vcpkg install --triplet x64-windows-static fmt spdlog directxtk simpleini xbyak` (vcpkg at `../vcpkg`)
+
+Then, from the project folder:
 
 ```cmd
-cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release `
-  -DCLIB_PATH=%CD%\CommonLibSSE-NG `
-  -DENABLE_SKYRIM_SE=OFF `
-  -DENABLE_SKYRIM_AE=ON `
-  -DENABLE_SKYRIM_VR=OFF `
-  -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake `
-  -DVCPKG_TARGET_TRIPLET=x64-windows-static
-
+cmake -B build
 cmake --build build --config Release
 ```
-
-The first build will clone **CommonLibSSE-NG** automatically into the project root.
 
 ## Result
 

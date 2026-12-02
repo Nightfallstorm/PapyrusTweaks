@@ -1,8 +1,14 @@
 build*/
 /.vs
-+
 # Ignore Jetbrains IDE
 .idea/
 
 # Ignore local linux environment
 local-env.cmake
+
+# Build artifacts outside build*/
+*.pdb
+*.dll
+*.exp
+*.lib
+*.obj

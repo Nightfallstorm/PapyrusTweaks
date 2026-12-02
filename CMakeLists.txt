@@ -40,14 +40,6 @@ add_compile_definitions(
 
 # ---- Dependencies ----
 
-# Skyrim 1.7.x uses Address Library format 5. Build against the current
-# CommonLibSSE-NG release directly so the DLL does not inherit an older
-# vcpkg overlay parser that fails to open the address library file on
-# runtime 1.7.x.
-include(FetchContent)
-
-set(CommonLibName "CommonLibSSE")
-
 # Static linking: use static CRT and static vcpkg dependencies so no separate
 # fmt.dll / spdlog.dll etc. need to be shipped alongside PapyrusTweaks.dll
 set(VCPKG_TARGET_TRIPLET "x64-windows-static" CACHE STRING "" FORCE)
@@ -60,15 +52,24 @@ set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(SKSE_SUPPORT_XBYAK ON CACHE BOOL "" FORCE)
 set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
 
-FetchContent_Declare(
-	CommonLibSSE_NG
-	GIT_REPOSITORY https://github.com/alandtse/CommonLibSSE-NG.git
-	GIT_TAG v7.4.0
-	GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(CommonLibSSE_NG)
+# Use the CommonLibSSE-NG install tree and the vcpkg triplet next to this repo
+get_filename_component(PAPYRUSTWEAKS_DEV_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+set(COMMONLIBSSE_INSTALL "${PAPYRUSTWEAKS_DEV_ROOT}/CommonLibSSE-NG/install")
+set(VCPKG_INSTALLED "${PAPYRUSTWEAKS_DEV_ROOT}/vcpkg/installed/${VCPKG_TARGET_TRIPLET}")
 
-find_path(SIMPLEINI_INCLUDE_DIRS "ConvertUTF.c")
+if (EXISTS "${COMMONLIBSSE_INSTALL}/lib/cmake/CommonLibSSE/CommonLibSSEConfig.cmake")
+	list(APPEND CMAKE_PREFIX_PATH "${COMMONLIBSSE_INSTALL}")
+endif()
+
+if (IS_DIRECTORY "${VCPKG_INSTALLED}/share")
+	list(APPEND CMAKE_PREFIX_PATH "${VCPKG_INSTALLED}")
+endif()
+
+find_package(CommonLibSSE REQUIRED)
+find_package(SimpleIni REQUIRED)
+find_package(xbyak CONFIG REQUIRED)
+
+set(CommonLibName "CommonLibSSE")
 
 # ---- Add source files ----
 
@@ -119,13 +120,14 @@ target_include_directories(
 	PRIVATE
 		${CMAKE_CURRENT_BINARY_DIR}/include
 		${CMAKE_CURRENT_SOURCE_DIR}/src
-		${SIMPLEINI_INCLUDE_DIRS}
 )
 
 target_link_libraries(
 	${PROJECT_NAME}
 	PRIVATE
 		${CommonLibName}::${CommonLibName}
+		SimpleIni::SimpleIni
+		xbyak::xbyak
 )
 
 target_precompile_headers(
