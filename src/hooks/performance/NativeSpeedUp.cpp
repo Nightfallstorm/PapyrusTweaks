@@ -22,18 +22,16 @@ namespace hooks::performance::nativespeedup
 
 	void CallableFromTaskletInterceptHook::ExcludeStackFromSpeedUp(const RE::VMStackID a_id)
 	{
-		excludedStacksLock.lock();
+		std::lock_guard lock_guard(excludedStacksLock);
 		excludedStacks.insert(a_id);
-		excludedStacksLock.unlock();
 	}
 
 	void CallableFromTaskletInterceptHook::UnexcludeStackFromSpeedup(const RE::VMStackID a_id)
 	{
-		excludedStacksLock.lock();
+		std::lock_guard lock_guard(excludedStacksLock);
 		if (excludedStacks.contains(a_id)) {
 			excludedStacks.erase(a_id);
 		}
-		excludedStacksLock.unlock();
 	}
 
 	bool CallableFromTaskletInterceptHook::callableFromTaskletCheckIntercept(

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <typeinfo>
+
 class Settings
 {
 public:
@@ -79,7 +81,13 @@ private:
 
 				GetSingleton()->settingsMap.emplace(a_key, a_value != 1.0);
 			} else if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {
-				a_value = string::lexical_cast<T>(a_ini.GetValue(a_section, a_key, std::to_string(a_value).c_str()));
+				const auto defaultValue = std::to_string(a_value);
+				const auto* rawValue = a_ini.GetValue(a_section, a_key, defaultValue.c_str());
+				try {
+					a_value = string::lexical_cast<T>(rawValue);
+				} catch (const std::exception& e) {
+					logger::warn("Invalid value for {}.{}: '{}' ({}: {})", a_section, a_key, rawValue, typeid(e).name(), e.what());
+				}
 				a_ini.SetValue(a_section, a_key, std::to_string(a_value).c_str(), a_comment);
 
 				GetSingleton()->settingsMap.emplace(a_key, a_value != 0);
