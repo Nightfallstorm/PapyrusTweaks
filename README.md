@@ -79,6 +79,11 @@ Copy it to:
 
 Make sure **Address Library for SKSE** is installed in the game.
 
+## Credits
+
+* Based on [Nightfallstorm/PapyrusTweaks](https://github.com/Nightfallstorm/PapyrusTweaks).
+* The Skyrim AE 1.7.x (1.7.99/1.7.104) port is partially based on the unmerged ["Skyrim 1.7.104 port"](https://github.com/Nightfallstorm/PapyrusTweaks/pull/5) by [@mirkosal](https://github.com/mirkosal) and [@wiyiiyyuy](https://github.com/wiyiiyyuy) (PR #5); 1.7.104 offsets were additionally re-verified and corrected against the 1.7.104 runtime.
+
 ## License
 
 [GPL-3.0](LICENSE)
