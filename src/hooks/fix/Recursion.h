@@ -8,7 +8,7 @@ namespace hooks::fix::recursion
 	{
 		static RE::BSFixedString* thunk(std::uint64_t unk0, RE::BSScript::Stack* a_stack, std::uint64_t* a_funcCallQuery);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		static void Install()
 		{
@@ -30,7 +30,7 @@ namespace hooks::fix::recursion
 	{
 		static void thunk(RE::BSScript::Stack* a_stack, const char* a_source, std::uint32_t unk2, char* unk3, std::uint32_t sizeInBytes);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		static void Install()
 		{

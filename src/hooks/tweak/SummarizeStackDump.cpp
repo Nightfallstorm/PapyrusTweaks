@@ -34,7 +34,12 @@ namespace
 			RE::BSFixedString functionName;
 			RE::BSScript::Variable ignore1;
 			RE::BSScrapArray<RE::BSScript::Variable> ignore2;
-			a_funcInfo->GetFunctionCallInfo(ignore, typeInfo, functionName, ignore1, ignore2);
+			if (!a_funcInfo->GetFunctionCallInfo(ignore, typeInfo, functionName, ignore1, ignore2)) {
+				return;
+			}
+			if (!typeInfo || !typeInfo.get() || !typeInfo->GetName() || !functionName.c_str()) {
+				return;
+			}
 			auto eventName = std::format("{}.{}", typeInfo->GetName(), functionName.c_str());  // ex: QuestScript.NewEvent();
 			if (eventMap.contains(eventName)) {
 				auto currentFrequency = eventMap.at(eventName);
@@ -56,53 +61,48 @@ namespace hooks::tweak::summarizeStackDump
 
 	// Print out events by order of frequency, to more easily see which events are being spammy/problematic
 	void SummarizeStackDumpHook::thunk(RE::BSScript::IVMDebugInterface* a_vm)
-		{
-			auto VM = VM::GetSingleton();
-			VM->errorLogger->PostErrorImpl("###############Stack Dump Summary Start################", RE::BSScript::ErrorLogger::Severity::kInfo);
-			for (auto currentFuncMsg = VM->funcMsgQueue.head; currentFuncMsg; currentFuncMsg = currentFuncMsg->next) {
-				auto message = reinterpret_cast<RE::BSScript::Internal::FunctionMessage*>(&(currentFuncMsg->elem));
-				parseStack(message->stack, message->funcQuery);
-			}
-			for (const auto& currentFuncMsg : VM->overflowFuncMsgs) {
-				parseStack(currentFuncMsg.stack, currentFuncMsg.funcQuery);
-			}
-			auto currentStackQueue = VM->stacksToResume;
-			auto currentEntryIndex = VM->stacksToResume->numEntries;
-			for (auto index = currentStackQueue->popIdx; currentEntryIndex; index = (index + 1) & 0x7F) {
-				--currentEntryIndex;
-				auto suspendedStacks = reinterpret_cast<RE::BSScript::Internal::SuspendedStack*>(&(currentStackQueue->queueBuffer));
-				auto stack = suspendedStacks[index].stack;
-				auto funcCallQuery = suspendedStacks[index].funcCallQuery;
-				parseStack(stack, funcCallQuery);
-			}
-			currentStackQueue = VM->stacksToSuspend;
-			currentEntryIndex = VM->stacksToSuspend->numEntries;
-			for (auto index = currentStackQueue->popIdx; currentEntryIndex; index = (index + 1) & 0x7F) {
-				--currentEntryIndex;
-				auto suspendedStacks = reinterpret_cast<RE::BSScript::Internal::SuspendedStack*>(&(currentStackQueue->queueBuffer));
-				auto stack = suspendedStacks[index].stack;
-				auto funcCallQuery = suspendedStacks[index].funcCallQuery;
-				parseStack(stack, funcCallQuery);
-			}
-
-			for (const auto& suspendedStack : *(VM->stacksToResumeOverflow)) {
-				parseStack(suspendedStack.stack, suspendedStack.funcCallQuery);
-			}
-
-			for (const auto& suspendedStack : *(VM->stacksToSuspendOverflow)) {
-				parseStack(suspendedStack.stack, suspendedStack.funcCallQuery);
-			}
-
-			for (const auto& [stackID, stack] : VM->allRunningStacks) {
-				parseStack(stack, nullptr);
-			}
-			auto sortedEvents = Util::stl::flip_map(eventMap); // Sort by frequency
-			for (auto [frequency, eventName] : sortedEvents) {
-				VM->errorLogger->PostErrorImpl(std::format("Event: {}, Frequency: {}", eventName, frequency).c_str(), RE::BSScript::ErrorLogger::Severity::kInfo);
-			}
-			VM->errorLogger->PostErrorImpl("###############Stack Dump Summary End##################", RE::BSScript::ErrorLogger::Severity::kInfo);
-			eventMap.clear();
-			parsedStacks.clear();
-			return func(a_vm);
+	{
+		auto VM = VM::GetSingleton();
+		VM->errorLogger->PostErrorImpl("###############Stack Dump Summary Start################", RE::BSScript::ErrorLogger::Severity::kInfo);
+		for (auto& message : VM->funcMsgQueue.Locked()) {
+			parseStack(message.stack, message.funcQuery);
 		}
+		for (const auto& currentFuncMsg : VM->overflowFuncMsgs) {
+			parseStack(currentFuncMsg.stack, currentFuncMsg.funcQuery);
+		}
+
+		// Iterate stacksToResume using the public Locked() API
+		if (VM->stacksToResume) {
+			for (auto& entry : VM->stacksToResume->Locked()) {
+				parseStack(entry.stack, entry.funcCallQuery);
+			}
+		}
+
+		// Iterate stacksToSuspend using the public Locked() API
+		if (VM->stacksToSuspend) {
+			for (auto& entry : VM->stacksToSuspend->Locked()) {
+				parseStack(entry.stack, entry.funcCallQuery);
+			}
+		}
+
+		for (const auto& suspendedStack : *(VM->stacksToResumeOverflow)) {
+			parseStack(suspendedStack.stack, suspendedStack.funcCallQuery);
+		}
+
+		for (const auto& suspendedStack : *(VM->stacksToSuspendOverflow)) {
+			parseStack(suspendedStack.stack, suspendedStack.funcCallQuery);
+		}
+
+		for (const auto& [stackID, stack] : VM->allRunningStacks) {
+			parseStack(stack, nullptr);
+		}
+		auto sortedEvents = Util::stl::flip_map(eventMap); // Sort by frequency
+		for (auto [frequency, eventName] : sortedEvents) {
+			VM->errorLogger->PostErrorImpl(std::format("Event: {}, Frequency: {}", eventName, frequency).c_str(), RE::BSScript::ErrorLogger::Severity::kInfo);
+		}
+		VM->errorLogger->PostErrorImpl("###############Stack Dump Summary End##################", RE::BSScript::ErrorLogger::Severity::kInfo);
+		eventMap.clear();
+		parsedStacks.clear();
+		return func(a_vm);
+	}
 }

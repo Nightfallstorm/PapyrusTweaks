@@ -2,6 +2,7 @@
 #include "configuration/Settings.h"
 #include "hooks/Hooks.h"
 
+#include <algorithm>
 #include <xbyak/xbyak.h>
 
 namespace hooks::tweak::stackdump
@@ -38,7 +39,10 @@ namespace hooks::tweak::stackdump
 		{
 			const REL::Relocation target{ RELOCATION_ID(53195, 54006), REL::VariantOffset(0x6E, 0x71, 0x6E) };
 			const auto newTimeoutCheck = StackDumpTimeoutModifier(timeoutMS);
-			assert(newTimeoutCheck.getSize() <= 0x5);
+			if (newTimeoutCheck.getSize() > 0x5) {
+				logger::error("StackDumpTimeoutModifier generated {} bytes, expected <= 5; hook not installed", newTimeoutCheck.getSize());
+				return;
+			}
 			REL::safe_fill(target.address(), REL::NOP, 0x5);  // Fill with NOP just in case
 			REL::safe_write(target.address(), newTimeoutCheck.getCode(), newTimeoutCheck.getSize());
 
