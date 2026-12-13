@@ -45,7 +45,13 @@ namespace hooks::fix::delayedscript
 			if (!Settings::GetSingleton()->fixes.fixDelayedScriptBreakage) {
 				return;
 			}
-			stl::write_vfunc<RE::BSScript::UnlinkedTypes::LinkerConvertTypeFunctor, FixDelayedTypeCastVFunc>();
+			// The inherited abstract-base vtable
+			// (VTABLE_BSScript__UnlinkedTypes__Function__ConvertTypeFunctor) has
+			// _purecall in slot 1, so patch the concrete derived vtable instead:
+			// VTABLE_BSScript____LinkerConvertTypeFunctor[0] (AE ID 252862 ->
+			// 0x141B2E050, slot 1 -> 0x1414E1D00).
+			REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_BSScript____LinkerConvertTypeFunctor[0] };
+			func = vtbl.write_vfunc(idx, thunk);
 			logger::info("FixDelayedTypeCastVFunc hook set!");
 		}
 

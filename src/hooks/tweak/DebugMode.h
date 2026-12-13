@@ -25,9 +25,12 @@ namespace hooks::tweak::debugmode
 			// 1.7.99 introduced additional initialization instructions before this
 			// call.  The former AE offset (0x664) lands inside an instruction on
 			// 1.7.99+, corrupting its RIP-relative displacement when patched.
+			// 1.7.104 verified: 0x1409D5DFC is `CALL 0x1414A40B0` (E8 AF E2 AC 00),
+			// the BSScript::CompiledScriptLoader ctor.  The previous 0x672
+			// (0x1409D5DD2) is the SimpleAllocMemoryPagePolicy ctor call instead.
 			if (REL::Module::IsAE() &&
 				REL::Module::get().version().compare(SKSE::RUNTIME_SSE_1_7_99) != std::strong_ordering::less) {
-				return target.address() + 0x672;
+				return target.address() + 0x69C;
 			}
 
 			return target.address() + (REL::Module::IsAE() ? 0x664 : 0x604);
