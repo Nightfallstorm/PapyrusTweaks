@@ -9,11 +9,20 @@ Settings* Settings::GetSingleton()
 void Settings::Load()
 {
 	constexpr auto path = L"Data/SKSE/Plugins/PapyrusTweaks.ini";
+	const auto pathString = std::filesystem::path(path).string();
 
 	CSimpleIniA ini;
 	ini.SetUnicode();
 
-	ini.LoadFile(path);
+	const auto loadResult = ini.LoadFile(path);
+	const auto writingDefaults = loadResult == SI_FILE && !std::filesystem::exists(path);
+	if (loadResult != SI_OK) {
+		if (writingDefaults) {
+			logger::info("Settings file {} does not exist, writing defaults", pathString);
+		} else {
+			logger::error("Failed to load settings file {} (SI_Error {})", pathString, loadResult);
+		}
+	}
 
 	MigrateDeprecatedTweaks(ini);
 
@@ -30,7 +39,9 @@ void Settings::Load()
 	//EXPERIMENTAL
 	experimental.Load(ini);
 
-	ini.SaveFile(path);
+	if (loadResult == SI_OK || writingDefaults) {
+		ini.SaveFile(path);
+	}
 }
 
 void Settings::MigrateDeprecatedTweaks(CSimpleIniA& a_ini)

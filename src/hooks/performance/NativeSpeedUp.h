@@ -80,7 +80,7 @@ namespace hooks::performance::nativespeedup
 		// but it is one of the simplest approaches and shouldn't cause any measurable script performance loss outside of specific synthetic tests
 		static std::uint64_t thunk(VM* a_vm, RE::BSScript::Stack* a_stack, RE::BSTSmartPointer<RE::BSScript::Internal::CodeTasklet>* a_tasklet, bool a_callingFromTasklets);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

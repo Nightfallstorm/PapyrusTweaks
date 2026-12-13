@@ -13,7 +13,7 @@ namespace hooks::fix::scriptpage
 
 		static inline std::uint32_t idx = 3;
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

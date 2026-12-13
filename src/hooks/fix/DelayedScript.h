@@ -8,7 +8,7 @@ namespace hooks::fix::delayedscript
 	{
 		static bool thunk(RE::BSScript::LinkerProcessor* self, RE::BSFixedString* a_name, RE::BSScript::TypeInfo& a_typeOut);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
@@ -37,7 +37,7 @@ namespace hooks::fix::delayedscript
 
 		static inline std::uint32_t idx = 1;
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
@@ -45,7 +45,13 @@ namespace hooks::fix::delayedscript
 			if (!Settings::GetSingleton()->fixes.fixDelayedScriptBreakage) {
 				return;
 			}
-			stl::write_vfunc<RE::BSScript::UnlinkedTypes::LinkerConvertTypeFunctor, FixDelayedTypeCastVFunc>();
+			// The inherited abstract-base vtable
+			// (VTABLE_BSScript__UnlinkedTypes__Function__ConvertTypeFunctor) has
+			// _purecall in slot 1, so patch the concrete derived vtable instead:
+			// VTABLE_BSScript____LinkerConvertTypeFunctor[0] (AE ID 252862 ->
+			// 0x141B2E050, slot 1 -> 0x1414E1D00).
+			REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_BSScript____LinkerConvertTypeFunctor[0] };
+			func = vtbl.write_vfunc(idx, thunk);
 			logger::info("FixDelayedTypeCastVFunc hook set!");
 		}
 

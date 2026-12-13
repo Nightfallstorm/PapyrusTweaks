@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "Version.h"
 #include "api/Papyrus.h"
 #include "configuration/Settings.h"
@@ -36,13 +38,17 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 	logLevel = spdlog::level::debug;
 #endif
 
+	const auto requestedTrampolineSize = hooks::getHookTrampolineSize();
+	const auto trampolineSize = (std::max)(static_cast<std::uint32_t>(requestedTrampolineSize + 0x200), static_cast<std::uint32_t>(0x800));
+
 	const auto initInfo = SKSE::InitInfo {
 		.log = true,
 		.logLevel = logLevel,
 		.trampoline = true,
-		.trampolineSize = hooks::getHookTrampolineSize()
+		.trampolineSize = trampolineSize
 	};
 	SKSE::Init(a_skse, initInfo);
+	logger::info("Allocated {} byte trampoline ({} bytes requested by registered hooks)", trampolineSize, requestedTrampolineSize);
 
 	auto messaging = SKSE::GetMessagingInterface();
 	messaging->RegisterListener(MessageHandler);

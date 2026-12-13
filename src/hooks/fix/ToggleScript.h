@@ -21,7 +21,7 @@ namespace hooks::fix::togglescript
 		};
 		static void thunk(RE::SkyrimVM* a_this, bool a_frozen);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
@@ -56,7 +56,7 @@ namespace hooks::fix::togglescript
 	{
 		static void thunk(RE::SkyrimVM* a_this, bool a_frozen);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

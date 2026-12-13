@@ -77,7 +77,7 @@ namespace hooks::tweak::vrplayroom
 	{
 		static std::uint64_t thunk(std::uint64_t unk0, std::uint64_t unk1, std::uint64_t unk2, std::uint64_t unk3);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
@@ -100,7 +100,7 @@ namespace hooks::tweak::vrplayroom
 	{
 		static void thunk(RE::SkyrimVM* a_vm);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()
@@ -124,7 +124,7 @@ namespace hooks::tweak::vrplayroom
 	{
 		static void thunk(std::uint64_t unk0, std::uint64_t unk1, std::uint64_t unk2);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

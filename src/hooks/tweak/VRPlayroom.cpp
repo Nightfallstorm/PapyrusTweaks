@@ -3,8 +3,24 @@
 namespace
 {
 	bool hasEnteredPlayroom = false;
-	REL::Relocation<bool*> isInPlayroom{ REL::Offset(0x2FEB1C0) };
-	REL::Relocation<bool*> bLoadVRPlayroom{ REL::Offset(0x1EAC188) };
+
+	bool IsInPlayroom()
+	{
+		if (!REL::Module::IsVR()) {
+			return false;
+		}
+		static REL::Relocation<bool*> isInPlayroom{ REL::Offset(0x2FEB1C0) };
+		return *isInPlayroom.get();
+	}
+
+	bool IsPlayroomLoadEnabled()
+	{
+		if (!REL::Module::IsVR()) {
+			return false;
+		}
+		static REL::Relocation<bool*> bLoadVRPlayroom{ REL::Offset(0x1EAC188) };
+		return *bLoadVRPlayroom.get();
+	}
 }
 
 namespace
@@ -45,7 +61,7 @@ namespace hooks::tweak::vrplayroom
 			return false;
 		}
 
-		if (!*(bLoadVRPlayroom.get())) {
+		if (!IsPlayroomLoadEnabled()) {
 			// skip VRPlayroom checks if player has bLoadVRPlayroom disabled
 			return true;
 		}
@@ -53,13 +69,13 @@ namespace hooks::tweak::vrplayroom
 		// add new playroom check. Only allow calls that have VRPlayroomQuest somewhere in the stack to proceed
 		// All Quests can start initializing, including VRPlayroomQuest, before VRPlayroomQuest set `isInPlayroom` to true.
 		// Therefore, we will track when the player has entered the playroom, to only allow VRPlayroomQuest until that flag is set
-		if (!hasEnteredPlayroom && *(isInPlayroom.get())) {
+		if (!hasEnteredPlayroom && IsInPlayroom()) {
 			logger::info("We entered the playroom!");
 			hasEnteredPlayroom = true;
 		}
 
 		// check if player hasn't entered the playroom yet (only allow VRPlayroomQuest), or has entered the playroom AND is still in there
-		if (!hasEnteredPlayroom || (hasEnteredPlayroom && *(isInPlayroom.get()))) {
+		if (!hasEnteredPlayroom || (hasEnteredPlayroom && IsInPlayroom())) {
 			if (!IsVRPlayroomQuestInStack(a_stack, a_funcCallQuery)) {
 				return false;
 			}
@@ -78,7 +94,7 @@ namespace hooks::tweak::vrplayroom
 	// Stack dumps are harmless anyway, but to prevent log spam, we will skip stack dumping while the player is in the playroom
 	void StackDumpBlockHook::thunk(RE::SkyrimVM* a_vm)
 	{
-		if (*bLoadVRPlayroom.get() && *isInPlayroom.get()) {
+		if (IsPlayroomLoadEnabled() && IsInPlayroom()) {
 			// Don't stack dump
 			return;
 		}
@@ -87,7 +103,7 @@ namespace hooks::tweak::vrplayroom
 
 	void LogStackDumpBlockHook::thunk(std::uint64_t unk0, std::uint64_t unk1, std::uint64_t unk2)
 	{
-		if (*bLoadVRPlayroom.get() && *isInPlayroom.get()) {
+		if (IsPlayroomLoadEnabled() && IsInPlayroom()) {
 			// Don't log a stack dump occurring
 			return;
 		}

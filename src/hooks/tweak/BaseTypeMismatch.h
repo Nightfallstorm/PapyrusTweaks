@@ -11,7 +11,7 @@ namespace hooks::tweak::basetypemismatch
 	{
 		static bool thunk(const char* a_buffer, std::size_t bufferCount, const char* a_format, const char* a_scriptName, const char* a_objectName);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 
 		// Install our hook at the specified address
 		static void Install()

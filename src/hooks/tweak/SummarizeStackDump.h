@@ -11,7 +11,7 @@ namespace hooks::tweak::summarizeStackDump
 	{
 		static void thunk(RE::BSScript::IVMDebugInterface* a_vm);
 
-		static inline REL::Relocation<decltype(thunk)> func;
+		static inline REL::Relocation<decltype(&thunk)> func;
 		static inline std::uint32_t idx = 1;
 
 		static void Install()

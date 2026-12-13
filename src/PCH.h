@@ -1,16 +1,22 @@
 #pragma once
 
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #define NOMMNOSOUND
+
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
 
 #include "RE/Skyrim.h"
 #include "SKSE/SKSE.h"
 
 #include <SimpleIni.h>
 #include <spdlog/sinks/basic_file_sink.h>
+#include <unordered_map>
 #include <xbyak/xbyak.h>
 #include "Util.h"
-
 namespace logger = SKSE::log;
 namespace string = Util::stl::string;
 
@@ -32,6 +38,11 @@ namespace stl
 	void write_thunk_call(std::uintptr_t a_src)
 	{
 		auto& trampoline = SKSE::GetTrampoline();
+		if (trampoline.empty()) {
+			logger::critical("trampoline was not allocated before installing hook at 0x{:X}", a_src);
+			return;
+		}
+
 		T::func = trampoline.write_call<5>(a_src, T::thunk);
 	}
 
